@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wallet Scanner</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d1117;
+      --surface:   #161b22;
+      --surface2:  #21262d;
+      --border:    #30363d;
+      --text:      #e6edf3;
+      --muted:     #8b949e;
+      --accent:    #58a6ff;
+      --purple:    #a371f7;
+      --eth:       #627eea;
+      --bsc:       #f3ba2f;
+      --red:       #f85149;
+      --radius:    10px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                   "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      padding: 36px 0 28px;
+    }
+
+    header h1 {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--purple) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* ── Search bar ── */
+    .search-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .search-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 13px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 14px;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-row input:focus { border-color: var(--accent); }
+    .search-row input::placeholder { color: var(--muted); font-family: inherit; }
+
+    .search-row button {
+      padding: 13px 22px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .search-row button:hover:not(:disabled) { opacity: 0.88; transform: translateY(-1px); }
+    .search-row button:active:not(:disabled) { transform: translateY(0); }
+    .search-row button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* ── Spinner ── */
+    .spinner-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 72px 0;
+    }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    .spinner-label { color: var(--muted); font-size: 14px; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Error ── */
+    .error-box {
+      background: rgba(248, 81, 73, 0.08);
+      border: 1px solid rgba(248, 81, 73, 0.4);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      color: var(--red);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ── Portfolio summary ── */
+    .summary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .summary-left {}
+
+    .summary-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+
+    .summary-total {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+
+    .summary-meta {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .summary-chains {
+      display: flex;
+      gap: 10px;
+    }
+
+    .chain-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .chain-pill-eth {
+      background: rgba(98, 126, 234, 0.12);
+      border: 1px solid rgba(98, 126, 234, 0.3);
+      color: var(--eth);
+    }
+
+    .chain-pill-bsc {
+      background: rgba(243, 186, 47, 0.12);
+      border: 1px solid rgba(243, 186, 47, 0.3);
+      color: var(--bsc);
+    }
+
+    .chain-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* ── Token list ── */
+    .token-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .token-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .token-card:hover {
+      border-color: rgba(88, 166, 255, 0.4);
+      background: var(--surface2);
+    }
+
+    /* Logo */
+    .logo-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .token-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--surface2);
+      display: block;
+    }
+
+    .token-logo-fallback {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--surface2), var(--border));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0;
+    }
+
+    /* Token info */
+    .token-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .token-name-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 3px;
+      flex-wrap: wrap;
+    }
+
+    .token-name {
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 200px;
+    }
+
+    .chain-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      flex-shrink: 0;
+    }
+
+    .badge-eth {
+      background: rgba(98, 126, 234, 0.15);
+      color: var(--eth);
+      border: 1px solid rgba(98, 126, 234, 0.3);
+    }
+
+    .badge-bsc {
+      background: rgba(243, 186, 47, 0.15);
+      color: var(--bsc);
+      border: 1px solid rgba(243, 186, 47, 0.3);
+    }
+
+    .token-balance {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Values */
+    .token-values {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .token-usd-value {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .token-usd-price {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 64px 20px;
+      color: var(--muted);
+    }
+
+    .empty-icon {
+      font-size: 42px;
+      margin-bottom: 14px;
+    }
+
+    .empty-state p { font-size: 14px; }
+
+    /* ── Utilities ── */
+    .hidden { display: none !important; }
+
+    /* ── Responsive ── */
+    @media (max-width: 500px) {
+      header h1 { font-size: 24px; }
+      .summary-total { font-size: 26px; }
+      .summary-chains { display: none; }
+      .token-name { max-width: 130px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>&#9728; Wallet Scanner</h1>
+    <p>Paste any Ethereum or BSC wallet address to see all token balances</p>
+  </header>
+
+  <div class="search-row">
+    <input
+      id="addressInput"
+      type="text"
+      placeholder="0x..."
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+    />
+    <button id="scanBtn">Scan</button>
+  </div>
+
+  <!-- Loading -->
+  <div id="loading" class="spinner-wrap hidden">
+    <div class="spinner"></div>
+    <span class="spinner-label">Scanning Ethereum &amp; BSC&hellip;</span>
+  </div>
+
+  <!-- Error -->
+  <div id="errorBox" class="error-box hidden"></div>
+
+  <!-- Results -->
+  <div id="results" class="hidden">
+    <div class="summary">
+      <div class="summary-left">
+        <div class="summary-label">Total Portfolio Value</div>
+        <div class="summary-total" id="totalValue">$0.00</div>
+        <div class="summary-meta" id="tokenMeta"></div>
+      </div>
+      <div class="summary-chains">
+        <div class="chain-pill chain-pill-eth">
+          <span class="chain-dot"></span>
+          Ethereum
+        </div>
+        <div class="chain-pill chain-pill-bsc">
+          <span class="chain-dot"></span>
+          BSC
+        </div>
+      </div>
+    </div>
+
+    <div id="tokenList" class="token-list"></div>
+
+    <div id="emptyState" class="empty-state hidden">
+      <div class="empty-icon">&#128269;</div>
+      <p>No tokens found in this wallet.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ================================================================
+  //  PASTE YOUR MORALIS API KEY BELOW
+  //  Get a free key at https://moralis.io → Sign Up → Web3 APIs
+  // ================================================================
+  const MORALIS_API_KEY = 'YOUR_MORALIS_API_KEY_HERE';
+
+  // ── DOM refs ──────────────────────────────────────────────────────
+  const addressInput = document.getElementById('addressInput');
+  const scanBtn      = document.getElementById('scanBtn');
+
+  // Enter key support
+  addressInput.addEventListener('keydown', e => { if (e.key === 'Enter') scan(); });
+  scanBtn.addEventListener('click', scan);
+
+  // ── UI helpers ────────────────────────────────────────────────────
+  const el   = id => document.getElementById(id);
+  const show = id => el(id).classList.remove('hidden');
+  const hide = id => el(id).classList.add('hidden');
+
+  function setLoading() {
+    hide('errorBox'); hide('results');
+    show('loading');
+    scanBtn.disabled = true;
+    scanBtn.textContent = 'Scanning…';
+  }
+
+  function setError(msg) {
+    hide('loading'); hide('results');
+    el('errorBox').textContent = msg;
+    show('errorBox');
+    scanBtn.disabled = false;
+    scanBtn.textContent = 'Scan';
+  }
+
+  function setReady() {
+    hide('loading'); hide('errorBox');
+    show('results');
+    scanBtn.disabled = false;
+    scanBtn.textContent = 'Scan';
+  }
+
+  // ── Formatting ────────────────────────────────────────────────────
+  function formatUSD(n) {
+    if (n === null || n === undefined || isNaN(n)) return '—';
+    if (n === 0) return '$0.00';
+    const opts = n < 0.01 && n > 0
+      ? { style: 'currency', currency: 'USD', minimumSignificantDigits: 2, maximumSignificantDigits: 4 }
+      : { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 };
+    return new Intl.NumberFormat('en-US', opts).format(n);
+  }
+
+  function formatBalance(rawBalance, decimals) {
+    if (!rawBalance) return '0';
+    const dec = parseInt(decimals, 10) || 18;
+    const n   = parseFloat(rawBalance) / Math.pow(10, dec);
+    if (n === 0)    return '0';
+    if (n < 0.0001) return '<0.0001';
+    if (n < 1)      return n.toPrecision(4);
+    if (n < 1e6)    return n.toLocaleString('en-US', { maximumFractionDigits: 4 });
+    if (n < 1e9)    return (n / 1e6).toFixed(2) + 'M';
+    return (n / 1e9).toFixed(2) + 'B';
+  }
+
+  function esc(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // ── API ───────────────────────────────────────────────────────────
+  async function fetchTokens(address, chain) {
+    const url =
+      `https://deep-index.moralis.io/api/v2.2/wallets/` +
+      `${encodeURIComponent(address)}/tokens` +
+      `?chain=${chain}&exclude_spam=true`;
+
+    const res = await fetch(url, {
+      headers: { 'X-API-Key': MORALIS_API_KEY }
+    });
+
+    if (!res.ok) {
+      let msg = `Moralis API error ${res.status}`;
+      try { const d = await res.json(); msg = d.message || msg; } catch {}
+      throw new Error(msg);
+    }
+
+    const data = await res.json();
+    return (data.result || []).map(t => ({ ...t, _chain: chain }));
+  }
+
+  // ── Render ────────────────────────────────────────────────────────
+  function tokenCard(t) {
+    const chainName  = t._chain === 'eth' ? 'Ethereum' : 'BSC';
+    const badgeClass = t._chain === 'eth' ? 'badge-eth' : 'badge-bsc';
+
+    // Prefer API-provided formatted balance; fall back to raw calculation
+    const balanceDisplay =
+      t.balance_formatted
+        ? parseFloat(t.balance_formatted).toLocaleString('en-US', { maximumFractionDigits: 6 })
+        : formatBalance(t.balance, t.decimals);
+
+    // Prefer API-provided USD value; fall back to price × balance
+    const usdValue =
+      t.usd_value != null
+        ? t.usd_value
+        : (t.usd_price ?? 0) * (
+            t.balance_formatted != null
+              ? parseFloat(t.balance_formatted)
+              : parseFloat(t.balance || '0') / Math.pow(10, parseInt(t.decimals, 10) || 18)
+          );
+
+    const sym      = esc(t.symbol  || '?');
+    const name     = esc(t.name    || sym);
+    const initials = (t.symbol || '?').slice(0, 3).toUpperCase();
+
+    const logoHtml = t.logo
+      ? `<img class="token-logo" src="${esc(t.logo)}" alt="${sym}"
+             onerror="this.outerHTML='<div class=\\'token-logo-fallback\\'>${initials}</div>'">`
+      : `<div class="token-logo-fallback">${initials}</div>`;
+
+    return `
+      <div class="token-card">
+        <div class="logo-wrap">${logoHtml}</div>
+        <div class="token-info">
+          <div class="token-name-row">
+            <span class="token-name">${name}</span>
+            <span class="chain-badge ${badgeClass}">${chainName}</span>
+          </div>
+          <div class="token-balance">${balanceDisplay} ${sym}</div>
+        </div>
+        <div class="token-values">
+          <div class="token-usd-value">${formatUSD(usdValue)}</div>
+          <div class="token-usd-price">${t.usd_price != null ? formatUSD(t.usd_price) + ' each' : '—'}</div>
+        </div>
+      </div>`;
+  }
+
+  // ── Main scan ─────────────────────────────────────────────────────
+  async function scan() {
+    const address = addressInput.value.trim();
+
+    if (!address) {
+      setError('Please enter a wallet address.');
+      return;
+    }
+
+    if (MORALIS_API_KEY === 'YOUR_MORALIS_API_KEY_HERE') {
+      setError(
+        'No API key found.\n' +
+        'Open index.html, find the MORALIS_API_KEY constant near the top of the <script> tag, ' +
+        'and replace YOUR_MORALIS_API_KEY_HERE with your actual key from https://moralis.io'
+      );
+      return;
+    }
+
+    if (!/^0x[0-9a-fA-F]{40}$/.test(address)) {
+      setError('Invalid address format. Please enter a valid 0x… Ethereum or BSC wallet address.');
+      return;
+    }
+
+    setLoading();
+
+    try {
+      const [ethTokens, bscTokens] = await Promise.all([
+        fetchTokens(address, 'eth'),
+        fetchTokens(address, 'bsc')
+      ]);
+
+      const allTokens = [...ethTokens, ...bscTokens];
+
+      // Sort by USD value descending (nulls last)
+      allTokens.sort((a, b) => (b.usd_value ?? -Infinity) - (a.usd_value ?? -Infinity));
+
+      const total = allTokens.reduce((s, t) => s + (t.usd_value ?? 0), 0);
+      const ethCount = ethTokens.length;
+      const bscCount = bscTokens.length;
+
+      el('totalValue').textContent = formatUSD(total);
+      el('tokenMeta').textContent =
+        `${allTokens.length} token${allTokens.length !== 1 ? 's' : ''} · ` +
+        `${ethCount} on Ethereum, ${bscCount} on BSC`;
+
+      if (allTokens.length === 0) {
+        el('tokenList').innerHTML = '';
+        show('emptyState');
+      } else {
+        hide('emptyState');
+        el('tokenList').innerHTML = allTokens.map(tokenCard).join('');
+      }
+
+      setReady();
+    } catch (err) {
+      setError('Fetch failed: ' + err.message);
+    }
+  }
+</script>
+</body>
+</html>
