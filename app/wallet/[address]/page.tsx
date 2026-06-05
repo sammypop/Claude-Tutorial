@@ -2,7 +2,7 @@
 
 import { use } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Wallet, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
+import { Wallet, ChevronDown, ChevronUp, ExternalLink, Search } from 'lucide-react';
 import { MultiChainPortfolio, Portfolio, EVM_CHAINS } from '@/lib/adapters/types';
 import { getChainById, getExplorerAddressUrl } from '@/lib/adapters/registry';
 import { formatUsd, formatBalance } from '@/lib/format';
@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import Image from 'next/image';
 import { useState } from 'react';
+import Link from 'next/link';
 
 async function fetchWallet(address: string): Promise<MultiChainPortfolio> {
   const res = await fetch(`/api/wallet?address=${encodeURIComponent(address)}`);
@@ -157,13 +158,17 @@ export default function WalletPage({ params }: { params: Promise<{ address: stri
           </div>
         </div>
 
-        {data && (
-          <div className="flex items-center gap-2 flex-wrap">
-            {data.chains.map((p) => (
-              <ChainBadge key={String(p.chain)} chainId={p.chain} />
-            ))}
-          </div>
-        )}
+        <div className="flex items-center gap-2 flex-wrap">
+          {data && data.chains.map((p) => (
+            <ChainBadge key={String(p.chain)} chainId={p.chain} />
+          ))}
+          <Link
+            href={`/token/${address}`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:border-primary/50 transition-colors"
+          >
+            <Search className="h-3 w-3" /> Scan as Token
+          </Link>
+        </div>
       </div>
 
       {/* Total USD */}

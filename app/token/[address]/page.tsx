@@ -4,9 +4,10 @@ import { use, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Search, TrendingUp, TrendingDown, CheckCircle, XCircle,
-  ExternalLink, ChevronDown, BarChart2, Users, Coins, Globe
+  ExternalLink, ChevronDown, BarChart2, Users, Coins, Globe, Wallet
 } from 'lucide-react';
 import { TokenReport, EVM_CHAINS } from '@/lib/adapters/types';
+import Link from 'next/link';
 import { formatUsd, formatNumber, formatPercent, formatLargeNumber } from '@/lib/format';
 import { AddressDisplay } from '@/components/address-display';
 import { MetricCard } from '@/components/metric-card';
@@ -79,6 +80,15 @@ export default function TokenPage({ params }: { params: Promise<{ address: strin
             <h1 className="text-xl font-bold">Token Scanner</h1>
             <AddressDisplay address={address} chars={8} className="mt-0.5" />
           </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <Link
+            href={`/wallet/${address}`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:border-primary/50 transition-colors"
+          >
+            <Wallet className="h-3 w-3" /> View as Wallet
+          </Link>
         </div>
 
         {/* Chain selector for EVM */}
