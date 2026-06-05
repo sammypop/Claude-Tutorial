@@ -71,24 +71,27 @@ export function SearchBar({ defaultValue = '', size = 'lg' }: SearchBarProps) {
     // Determine route: EVM addresses with bytecode → token, else wallet
     // We optimistically route; the page can refine
     if (detection.addressType === 'evm') {
-      // Check if contract via API
       try {
         const res = await fetch('/api/detect', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ address }),
         });
-        const data = await res.json();
-        if (data.type === 'contract') {
-          router.push(`/token/${address}`);
-          return;
+        if (res.ok) {
+          const data = await res.json();
+          if (data.type === 'contract') {
+            router.push(`/token/${address}`);
+            return;
+          }
         }
       } catch {
         // fallback to wallet
       }
+      router.push(`/wallet/${address}`);
+      return;
     }
 
-    if (detection.addressType === 'evm' || detection.addressType === 'solana' || detection.addressType === 'bitcoin') {
+    if (detection.addressType === 'solana' || detection.addressType === 'bitcoin') {
       router.push(`/wallet/${address}`);
     }
   }

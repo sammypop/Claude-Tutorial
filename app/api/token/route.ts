@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
     chain: z.string().optional(),
   });
 
-  const parsed = schema.safeParse({ address: addressParam, chain: chainParam });
+  const parsed = schema.safeParse({ address: addressParam, chain: chainParam ?? undefined });
   if (!parsed.success) {
     return NextResponse.json({ error: 'Invalid parameters' }, { status: 400 });
   }
